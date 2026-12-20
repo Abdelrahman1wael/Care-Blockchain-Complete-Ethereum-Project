@@ -1,0 +1,27 @@
+{
+  "name": "doccare-blockchain",
+  "version": "1.0.0",
+  "description": "DocCare Blockchain - Transparent healthcare financial assistance donation system on Ethereum",
+  "scripts": {
+    "ganache": "ganache --server.port 7545 --chain.chainId 1337",
+    "compile": "truffle compile",
+    "migrate": "truffle migrate --reset --network development",
+    "test": "truffle test",
+    "client": "http-server . -p 8080"
+  },
+  "keywords": [
+    "ethereum",
+    "solidity",
+    "truffle",
+    "ganache",
+    "web3",
+    "healthcare",
+    "donations"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "ganache": "^7.9.2",
+    "http-server": "^14.1.1",
+    "truffle": "^5.11.5"
+  }
+}

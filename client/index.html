@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocCare Blockchain – Transparent Healthcare Donations</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      background-color: #f4f7fb;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .navbar-brand {
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .stat-card {
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .case-card {
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      transition: transform 0.15s ease;
+    }
+    .case-card:hover {
+      transform: translateY(-2px);
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    .status-badge {
+      font-size: 0.78rem;
+      padding: 0.35em 0.7em;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="#">
+        <i class="bi bi-heart-pulse-fill me-2"></i>DocCare Blockchain
+      </a>
+      <div class="d-flex align-items-center gap-2">
+        <span id="networkBadge" class="badge bg-light text-dark d-none"></span>
+        <span id="roleBadge" class="badge bg-warning text-dark d-none"></span>
+        <button id="connectBtn" class="btn btn-light btn-sm fw-semibold">
+          <i class="bi bi-wallet2 me-1"></i>Connect MetaMask
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <!-- Privacy Notice -->
+    <div class="alert alert-info d-flex align-items-center gap-2 shadow-sm border-0" role="alert">
+      <i class="bi bi-shield-lock-fill fs-5"></i>
+      <div>
+        <strong>Privacy-First Architecture:</strong> No patient names, diagnoses, or medical records are stored on-chain. Only verified document hashes and transparent ETH transactions are recorded on Ethereum.
+      </div>
+    </div>
+
+    <!-- Connection & Contract Status -->
+    <div id="statusAlert" class="alert alert-warning d-none" role="alert"></div>
+
+    <!-- Analytics Summary -->
+    <div class="row g-3 mb-4">
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+          <div class="text-muted small">Total Cases</div>
+          <div id="statTotalCases" class="fs-4 fw-bold text-primary">0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+          <div class="text-muted small">Approved / Active</div>
+          <div id="statApprovedCases" class="fs-4 fw-bold text-success">0</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+          <div class="text-muted small">Total ETH Raised</div>
+          <div id="statTotalRaised" class="fs-4 fw-bold text-dark">0 ETH</div>
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <div class="card stat-card p-3">
+          <div class="text-muted small">Total ETH Withdrawn</div>
+          <div id="statTotalWithdrawn" class="fs-4 fw-bold text-secondary">0 ETH</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <ul class="nav nav-pills mb-4 gap-2" id="dashboardTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#donorTab" type="button">
+          <i class="bi bi-gift me-1"></i>Donor Dashboard
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#adminTab" type="button">
+          <i class="bi bi-person-check me-1"></i>Admin Dashboard
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#beneficiaryTab" type="button">
+          <i class="bi bi-cash-coin me-1"></i>Beneficiary Dashboard
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" data-bs-toggle="pill" data-bs-target="#explorerTab" type="button">
+          <i class="bi bi-search me-1"></i>Transaction Explorer
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- Donor Tab -->
+      <div class="tab-pane fade show active" id="donorTab">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0 fw-bold">Approved Assistance Cases</h5>
+          <button class="btn btn-outline-primary btn-sm" onclick="loadAllData()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+          </button>
+        </div>
+        <div id="donorCasesList" class="row g-3"></div>
+      </div>
+
+      <!-- Admin Tab -->
+      <div class="tab-pane fade" id="adminTab">
+        <div class="row g-4">
+          <div class="col-lg-5">
+            <div class="card stat-card p-4">
+              <h5 class="fw-bold mb-3">Submit Verified Assistance Case</h5>
+              <form id="submitCaseForm">
+                <div class="mb-3">
+                  <label class="form-label">Beneficiary Wallet Address</label>
+                  <input
+                    type="text"
+                    class="form-control mono"
+                    id="beneficiaryInput"
+                    placeholder="0x..."
+                    required
+                  />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Target Amount (ETH)</label>
+                  <input
+                    type="number"
+                    step="0.001"
+                    min="0.001"
+                    class="form-control"
+                    id="targetEthInput"
+                    placeholder="e.g. 2.5"
+                    required
+                  />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Off-Chain Document Hash (IPFS / SHA-256)</label>
+                  <input
+                    type="text"
+                    class="form-control mono"
+                    id="docHashInput"
+                    placeholder="Qm... or sha256:..."
+                    required
+                  />
+                </div>
+                <button type="submit" class="btn btn-primary w-100">
+                  <i class="bi bi-plus-circle me-1"></i>Create Case On-Chain
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-lg-7">
+            <div class="card stat-card p-4">
+              <h5 class="fw-bold mb-3">Pending &amp; Reviewed Cases</h5>
+              <div id="adminCasesList" class="d-flex flex-column gap-3"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Beneficiary Tab -->
+      <div class="tab-pane fade" id="beneficiaryTab">
+        <div class="card stat-card p-4">
+          <h5 class="fw-bold mb-2">My Assistance Cases &amp; Withdrawals</h5>
+          <p class="text-muted small mb-3">
+            Connected wallet: <span id="beneficiaryWalletText" class="mono">Not connected</span>
+          </p>
+          <div id="beneficiaryCasesList" class="d-flex flex-column gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Transaction Explorer Tab -->
+      <div class="tab-pane fade" id="explorerTab">
+        <div class="card stat-card p-4">
+          <h5 class="fw-bold mb-3">On-Chain Transaction Audit Log</h5>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle">
+              <thead class="table-light">
+                <tr>
+                  <th>Event</th>
+                  <th>Case #</th>
+                  <th>Details</th>
+                  <th>Tx Hash</th>
+                </tr>
+              </thead>
+              <tbody id="explorerTableBody">
+                <tr>
+                  <td colspan="4" class="text-center text-muted py-4">
+                    Connect MetaMask to view blockchain events.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/web3@1.10.4/dist/web3.min.js"></script>
+  <script>
+    const STATUS_LABELS = ["Pending", "Approved", "Rejected", "Completed"];
+    const STATUS_CLASSES = ["bg-warning text-dark", "bg-success", "bg-danger", "bg-primary"];
+
+    let web3;
+    let contract;
+    let userAccount = null;
+    let adminAddress = null;
+
+    function showAlert(message, type = "warning") {
+      const el = document.getElementById("statusAlert");
+      el.className = `alert alert-${type}`;
+      el.textContent = message;
+      el.classList.remove("d-none");
+    }
+
+    function hideAlert() {
+      document.getElementById("statusAlert").classList.add("d-none");
+    }
+
+    function shortAddr(addr) {
+      return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : "";
+    }
+
+    async function initWallet() {
+      if (!window.ethereum) {
+        showAlert("MetaMask is not installed. Please install MetaMask to interact with DocCare Blockchain.", "danger");
+        return;
+      }
+
+      try {
+        web3 = new Web3(window.ethereum);
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        userAccount = accounts[0];
+
+        const networkId = await web3.eth.net.getId();
+        const res = await fetch("../build/contracts/DocCareFunding.json");
+        if (!res.ok) {
+          showAlert("Contract artifact not found. Run `npx truffle compile` and `npx truffle migrate --reset` first.", "danger");
+          return;
+        }
+        const artifact = await res.json();
+        const deployedNetwork = artifact.networks[networkId];
+
+        if (!deployedNetwork) {
+          showAlert(`DocCareFunding is not deployed on network ID ${networkId}. Switch MetaMask to Ganache (port 7545, chainId 1337) and run truffle migrate.`, "danger");
+          return;
+        }
+
+        contract = new web3.eth.Contract(artifact.abi, deployedNetwork.address);
+        adminAddress = await contract.methods.admin().call();
+
+        document.getElementById("connectBtn").innerHTML = `<i class="bi bi-check-circle me-1"></i>${shortAddr(userAccount)}`;
+        document.getElementById("networkBadge").textContent = `Net ID: ${networkId}`;
+        document.getElementById("networkBadge").classList.remove("d-none");
+        document.getElementById("beneficiaryWalletText").textContent = userAccount;
+
+        const isAdmin = userAccount.toLowerCase() === adminAddress.toLowerCase();
+        const roleBadge = document.getElementById("roleBadge");
+        roleBadge.textContent = isAdmin ? "Role: Admin" : "Role: Donor / Beneficiary";
+        roleBadge.classList.remove("d-none");
+
+        hideAlert();
+        await loadAllData();
+      } catch (err) {
+        showAlert(`Connection error: ${err.message}`, "danger");
+      }
+    }
+
+    async function loadAllData() {
+      if (!contract) return;
+
+      const count = Number(await contract.methods.caseCount().call());
+      const cases = [];
+      let approvedCount = 0;
+      let totalRaisedWei = web3.utils.toBN("0");
+      let totalWithdrawnWei = web3.utils.toBN("0");
+
+      for (let i = 1; i <= count; i++) {
+        const c = await contract.methods.getCase(i).call();
+        const myDonation = userAccount
+          ? await contract.methods.donations(i, userAccount).call()
+          : "0";
+        const status = Number(c.status);
+        if (status === 1 || status === 3) approvedCount++;
+        totalRaisedWei = totalRaisedWei.add(web3.utils.toBN(c.raisedAmount));
+        totalWithdrawnWei = totalWithdrawnWei.add(web3.utils.toBN(c.withdrawnAmount));
+        cases.push({ ...c, status, myDonation });
+      }
+
+      document.getElementById("statTotalCases").textContent = count;
+      document.getElementById("statApprovedCases").textContent = approvedCount;
+      document.getElementById("statTotalRaised").textContent = `${web3.utils.fromWei(totalRaisedWei, "ether")} ETH`;
+      document.getElementById("statTotalWithdrawn").textContent = `${web3.utils.fromWei(totalWithdrawnWei, "ether")} ETH`;
+
+      renderDonorCases(cases);
+      renderAdminCases(cases);
+      renderBeneficiaryCases(cases);
+      await loadExplorerEvents();
+    }
+
+    function renderDonorCases(cases) {
+      const container = document.getElementById("donorCasesList");
+      const visible = cases.filter((c) => c.status === 1 || c.status === 3);
+
+      if (visible.length === 0) {
+        container.innerHTML = `<div class="col-12"><div class="card stat-card p-4 text-center text-muted">No approved cases available yet.</div></div>`;
+        return;
+      }
+
+      container.innerHTML = visible
+        .map((c) => {
+          const targetEth = Number(web3.utils.fromWei(c.targetAmount, "ether"));
+          const raisedEth = Number(web3.utils.fromWei(c.raisedAmount, "ether"));
+          const myEth = web3.utils.fromWei(c.myDonation, "ether");
+          const pct = Math.min(100, Math.round((raisedEth / targetEth) * 100));
+          const isCompleted = c.status === 3;
+
+          return `
+            <div class="col-md-6">
+              <div class="card case-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                  <h6 class="fw-bold mb-0">Case #${c.id}</h6>
+                  <span class="badge status-badge ${STATUS_CLASSES[c.status]}">${STATUS_LABELS[c.status]}</span>
+                </div>
+                <div class="small text-muted mb-1">Beneficiary: <span class="mono">${shortAddr(c.beneficiary)}</span></div>
+                <div class="small text-muted mb-3">Doc Hash: <span class="mono">${c.documentHash}</span></div>
+
+                <div class="progress mb-2" style="height: 10px;">
+                  <div class="progress-bar bg-success" style="width: ${pct}%"></div>
+                </div>
+                <div class="d-flex justify-content-between small mb-3">
+                  <span><strong>${raisedEth} ETH</strong> raised</span>
+                  <span>Target: <strong>${targetEth} ETH</strong> (${pct}%)</span>
+                </div>
+                <div class="small text-primary mb-3">Your contribution: <strong>${myEth} ETH</strong></div>
+
+                ${
+                  isCompleted
+                    ? `<button class="btn btn-outline-secondary btn-sm w-100" disabled>Funding Target Reached</button>`
+                    : `<div class="input-group input-group-sm">
+                        <input type="number" step="0.01" min="0.001" class="form-control" id="donateInput-${c.id}" placeholder="ETH amount" />
+                        <button class="btn btn-primary" onclick="donateToCase(${c.id})">Donate ETH</button>
+                      </div>`
+                }
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAdminCases(cases) {
+      const container = document.getElementById("adminCasesList");
+      if (cases.length === 0) {
+        container.innerHTML = `<div class="text-muted">No cases submitted yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = cases
+        .map((c) => {
+          const targetEth = web3.utils.fromWei(c.targetAmount, "ether");
+          const raisedEth = web3.utils.fromWei(c.raisedAmount, "ether");
+          return `
+            <div class="border rounded-3 p-3 bg-white">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <strong>Case #${c.id}</strong>
+                <span class="badge status-badge ${STATUS_CLASSES[c.status]}">${STATUS_LABELS[c.status]}</span>
+              </div>
+              <div class="small text-muted">Beneficiary: <span class="mono">${c.beneficiary}</span></div>
+              <div class="small text-muted">Target: ${targetEth} ETH | Raised: ${raisedEth} ETH</div>
+              <div class="small text-muted mb-2">Doc Hash: <span class="mono">${c.documentHash}</span></div>
+              ${
+                c.status === 0
+                  ? `<div class="d-flex gap-2">
+                      <button class="btn btn-success btn-sm" onclick="reviewCase(${c.id}, true)">Approve</button>
+                      <button class="btn btn-outline-danger btn-sm" onclick="reviewCase(${c.id}, false)">Reject</button>
+                    </div>`
+                  : ""
+              }
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderBeneficiaryCases(cases) {
+      const container = document.getElementById("beneficiaryCasesList");
+      const mine = cases.filter(
+        (c) => userAccount && c.beneficiary.toLowerCase() === userAccount.toLowerCase()
+      );
+
+      if (mine.length === 0) {
+        container.innerHTML = `<div class="text-muted">No cases registered for the connected wallet.</div>`;
+        return;
+      }
+
+      container.innerHTML = mine
+        .map((c) => {
+          const availableWei = web3.utils.toBN(c.raisedAmount).sub(web3.utils.toBN(c.withdrawnAmount));
+          const availableEth = web3.utils.fromWei(availableWei, "ether");
+          const withdrawnEth = web3.utils.fromWei(c.withdrawnAmount, "ether");
+          const canWithdraw = (c.status === 1 || c.status === 3) && availableWei.gt(web3.utils.toBN("0"));
+
+          return `
+            <div class="border rounded-3 p-3 bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+              <div>
+                <strong>Case #${c.id}</strong>
+                <span class="badge status-badge ms-2 ${STATUS_CLASSES[c.status]}">${STATUS_LABELS[c.status]}</span>
+                <div class="small text-muted mt-1">Available: <strong>${availableEth} ETH</strong> | Withdrawn: ${withdrawnEth} ETH</div>
+              </div>
+              <button class="btn btn-success btn-sm" ${canWithdraw ? "" : "disabled"} onclick="withdrawFunds(${c.id})">
+                <i class="bi bi-bank me-1"></i>Withdraw Funds
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function loadExplorerEvents() {
+      const tbody = document.getElementById("explorerTableBody");
+      const events = await contract.getPastEvents("allEvents", { fromBlock: 0, toBlock: "latest" });
+
+      if (events.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-muted py-4">No transactions recorded yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = events
+        .slice()
+        .reverse()
+        .map((ev) => {
+          const rv = ev.returnValues;
+          let details = "";
+          if (ev.event === "CaseSubmitted") {
+            details = `Target: ${web3.utils.fromWei(rv.targetAmount, "ether")} ETH | Beneficiary: ${shortAddr(rv.beneficiary)}`;
+          } else if (ev.event === "CaseReviewed") {
+            details = `New Status: ${STATUS_LABELS[Number(rv.status)]}`;
+          } else if (ev.event === "DonationReceived") {
+            details = `${web3.utils.fromWei(rv.amount, "ether")} ETH from ${shortAddr(rv.donor)}`;
+          } else if (ev.event === "FundsWithdrawn") {
+            details = `${web3.utils.fromWei(rv.amount, "ether")} ETH withdrawn by ${shortAddr(rv.beneficiary)}`;
+          }
+
+          return `
+            <tr>
+              <td><span class="badge bg-secondary">${ev.event}</span></td>
+              <td>#${rv.caseId}</td>
+              <td class="small">${details}</td>
+              <td class="mono">${shortAddr(ev.transactionHash)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    document.getElementById("submitCaseForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!contract) return showAlert("Connect MetaMask first.");
+
+      const beneficiary = document.getElementById("beneficiaryInput").value.trim();
+      const targetEth = document.getElementById("targetEthInput").value.trim();
+      const docHash = document.getElementById("docHashInput").value.trim();
+
+      try {
+        showAlert("Submitting case transaction to MetaMask...", "info");
+        await contract.methods
+          .submitCase(beneficiary, web3.utils.toWei(targetEth, "ether"), docHash)
+          .send({ from: userAccount });
+        showAlert("Case created successfully!", "success");
+        e.target.reset();
+        await loadAllData();
+      } catch (err) {
+        showAlert(`Transaction failed: ${err.message}`, "danger");
+      }
+    });
+
+    async function reviewCase(caseId, approve) {
+      try {
+        showAlert("Submitting review transaction...", "info");
+        await contract.methods.reviewCase(caseId, approve).send({ from: userAccount });
+        showAlert(`Case #${caseId} ${approve ? "approved" : "rejected"}.`, "success");
+        await loadAllData();
+      } catch (err) {
+        showAlert(`Review failed: ${err.message}`, "danger");
+      }
+    }
+
+    async function donateToCase(caseId) {
+      const amount = document.getElementById(`donateInput-${caseId}`).value.trim();
+      if (!amount || Number(amount) <= 0) {
+        return showAlert("Enter a valid ETH amount to donate.", "warning");
+      }
+
+      try {
+        showAlert(`Sending ${amount} ETH donation via MetaMask...`, "info");
+        await contract.methods
+          .donate(caseId)
+          .send({ from: userAccount, value: web3.utils.toWei(amount, "ether") });
+        showAlert(`Thank you! Donated ${amount} ETH to Case #${caseId}.`, "success");
+        await loadAllData();
+      } catch (err) {
+        showAlert(`Donation failed: ${err.message}`, "danger");
+      }
+    }
+
+    async function withdrawFunds(caseId) {
+      try {
+        showAlert("Withdrawing funds via MetaMask...", "info");
+        await contract.methods.withdrawFunds(caseId).send({ from: userAccount });
+        showAlert(`Funds withdrawn for Case #${caseId}.`, "success");
+        await loadAllData();
+      } catch (err) {
+        showAlert(`Withdrawal failed: ${err.message}`, "danger");
+      }
+    }
+
+    document.getElementById("connectBtn").addEventListener("click", initWallet);
+    if (window.ethereum) {
+      window.ethereum.on("accountsChanged", initWallet);
+      window.ethereum.on("chainChanged", () => window.location.reload());
+    }
+  </script>
+</body>
+</html>
