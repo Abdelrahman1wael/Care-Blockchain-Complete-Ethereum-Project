@@ -1,4 +1,4 @@
-# DocCare Blockchain
+# Care Blockchain
 
 Transparent healthcare financial assistance donation system built with Solidity, Truffle, Ganache, Web3.js, and Bootstrap.
 
